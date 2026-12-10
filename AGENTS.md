@@ -35,7 +35,7 @@ mise run smoke
 | Dependencies | `mise run security` (govulncheck; needs network, runs in CI) |
 | Transport, bearer gate, lifecycle | `mise run smoke`: built binary, `health`, `401` without bearer |
 | Image | `mise run docker:prove`: read-only boot, version, health, `401` (needs Docker) |
-| Release rules | `mise run release:smoke` |
+| Release config | Verify's `Check release config` step (CI only) |
 
 Gaps:
 
