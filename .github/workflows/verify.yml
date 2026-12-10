@@ -35,8 +35,11 @@ jobs:
       - run: mise run smoke
       - name: Prove the image boots
         run: mise run docker:prove
-      - name: Smoke-test semantic-release
-        run: mise run release:smoke
+      - name: Check release config
+        uses: chill-institute/.github/.github/actions/release@93f95c4118f5f25e34ac5c64f98ba3330d15f823 # v1.2.0
+        with:
+          mode: check
+          deps-patch: "true"
 
       - name: Scan pushed range
         if: ${{ !cancelled() }}
