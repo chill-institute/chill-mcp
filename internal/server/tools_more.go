@@ -8,7 +8,6 @@ import (
 	"strings"
 
 	"github.com/chill-institute/chill-cli/v2/pkg/chill"
-	"github.com/chill-institute/chill-cli/v2/pkg/rpc"
 	"github.com/modelcontextprotocol/go-sdk/mcp"
 )
 
@@ -189,7 +188,7 @@ func (server *Server) updateUserSetting(ctx context.Context, req *mcp.CallToolRe
 	if err != nil {
 		return nil, nil, err
 	}
-	current, err := server.api.Call(ctx, rpc.CallRequest{Procedure: chill.ProcedureUserGetUserSettings, Body: map[string]any{}, AuthMode: rpc.AuthUser, AuthToken: token})
+	current, err := server.request(ctx, token, chill.ProcedureUserGetUserSettings, map[string]any{})
 	if err != nil {
 		return nil, nil, toolError(err)
 	}
