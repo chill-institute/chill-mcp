@@ -82,8 +82,8 @@ func run(args []string, stdout io.Writer, stderr io.Writer) int {
 
 var errUsage = errors.New("usage")
 
-func apiClient(baseURL string) *rpc.Client {
-	return rpc.NewClient(baseURL, nil, rpc.WithClientName(server.ClientName), rpc.WithClientVersion(buildinfo.Current().Version))
+func apiClient(baseURL string, fallback ...string) *rpc.Client {
+	return rpc.NewClient(baseURL, nil, rpc.WithFailoverBaseURLs(fallback...), rpc.WithClientName(server.ClientName), rpc.WithClientVersion(buildinfo.Current().Version))
 }
 
 func runStdio(ctx context.Context, args []string, stderr io.Writer, logger *slog.Logger) error {
@@ -108,6 +108,11 @@ func runStdio(ctx context.Context, args []string, stderr io.Writer, logger *slog
 	if strings.TrimSpace(*apiURL) != "" {
 		cfg.APIBaseURL = strings.TrimSpace(*apiURL)
 	}
+	cfg.APIBaseURL, err = config.NormalizeAPIBaseURLList(cfg.APIBaseURL)
+	if err != nil {
+		return errors.New("invalid api-base-url: use comma-separated HTTPS origins or loopback HTTP")
+	}
+	hosts := cfg.APIBaseURLs()
 	token := strings.TrimSpace(cfg.AuthToken)
 	if token == "" {
 		return errors.New("missing auth token: run `chilly auth login` first")
@@ -115,7 +120,7 @@ func runStdio(ctx context.Context, args []string, stderr io.Writer, logger *slog
 
 	srv, err := server.New(server.Options{
 		Version: buildinfo.Current().Version,
-		API:     apiClient(cfg.APIBaseURL),
+		API:     apiClient(hosts[0], hosts[1:]...),
 		Token: func(context.Context, *mcp.CallToolRequest) (string, error) {
 			return token, nil
 		},
@@ -123,7 +128,7 @@ func runStdio(ctx context.Context, args []string, stderr io.Writer, logger *slog
 	if err != nil {
 		return err
 	}
-	logger.Info("serving chill.institute MCP over stdio", "api", redactedURL(cfg.APIBaseURL))
+	logger.Info("serving chill.institute MCP over stdio", "api", redactedURL(hosts[0]))
 	return srv.MCP().Run(ctx, &mcp.StdioTransport{})
 }
 
