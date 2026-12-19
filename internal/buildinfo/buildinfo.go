@@ -1,4 +1,3 @@
-// Package buildinfo exposes version metadata injected at link time.
 package buildinfo
 
 import (
@@ -13,16 +12,11 @@ var (
 	readBuildInfo = debug.ReadBuildInfo
 )
 
-// Info is the current build identity.
 type Info struct {
 	Version string `json:"version"`
 	Commit  string `json:"commit"`
 }
 
-// Current returns the linked build identity. Without ldflags it uses the
-// module version recorded by go install, so a released binary never reports
-// "dev" and never selects the dev chilly profile. Builds from a local checkout
-// still report "dev".
 func Current() Info {
 	v := fallback(version, "")
 	if v == "" {
@@ -37,8 +31,6 @@ func moduleVersion() string {
 		return ""
 	}
 	for _, setting := range info.Settings {
-		// go build in a checkout stamps a VCS pseudo-version; go install
-		// module@version builds from the module cache without VCS settings.
 		if setting.Key == "vcs" {
 			return ""
 		}

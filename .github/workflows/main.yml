@@ -77,7 +77,6 @@ jobs:
           set -euo pipefail
           git fetch --force --tags origin
           tag="$PLANNED_TAG"
-          # A re-run after a failed publish finds the tag already on HEAD.
           [ -n "$tag" ] || tag="$(git tag --points-at HEAD --list 'v*' --sort=-version:refname | head -n1)"
           if [ -z "$tag" ]; then
             {
@@ -94,8 +93,6 @@ jobs:
             echo "version=${tag#v}"
           } >> "$GITHUB_OUTPUT"
 
-      # The pushed image is this build: it is proven before any tag exists and
-      # carried to the publish job by image ID, never rebuilt.
       - name: Build the image
         id: image
         env:
@@ -193,8 +190,6 @@ jobs:
           docker load -i "$RUNNER_TEMP/image/chill-mcp.tar"
           loaded="$(docker image inspect chill-mcp:release --format '{{.Id}}')"
           [ "$loaded" = "$IMAGE_ID" ] || { echo "::error::loaded $loaded but proved $IMAGE_ID"; exit 1; }
-      # Floating tags and production move only for the newest release on the
-      # current main tip, so re-running an older run cannot roll them back.
       - name: Decide whether this release is current
         id: current
         run: |
@@ -263,7 +258,6 @@ jobs:
             gh release create "$RELEASE_TAG" --repo "$GITHUB_REPOSITORY" --verify-tag --draft --generate-notes
             gh release view "$RELEASE_TAG" --repo "$GITHUB_REPOSITORY" --json body -q .body > "$RUNNER_TEMP/body.md"
           fi
-          # Idempotent: drop any earlier image section before appending this one.
           awk '/^## Image$/ {exit} {print}' "$RUNNER_TEMP/body.md" | sed -e :a -e '/^\n*$/{$d;N;ba' -e '}' > "$RUNNER_TEMP/notes.md"
           printf '\n\n## Image\n\n~~~\n%s:%s\n%s\n~~~\n' "$IMAGE_NAME" "$VERSION" "$IMAGE_REF" >> "$RUNNER_TEMP/notes.md"
           gh release edit "$RELEASE_TAG" --repo "$GITHUB_REPOSITORY" --notes-file "$RUNNER_TEMP/notes.md" --draft=false --latest="$CURRENT"

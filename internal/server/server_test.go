@@ -324,8 +324,6 @@ func TestHTTPRejectsBatchesAndOversizedBodies(t *testing.T) {
 		return len(engine.calls)
 	}
 
-	// Without MCP-Protocol-Version the SDK assumes 2025-03-26, which still
-	// allows batches; the handler must refuse them before any Engine call.
 	for _, body := range []string{"[" + call + "," + strings.Replace(call, `"id":1`, `"id":2`, 1) + "]", " \n\t[" + call + "]"} {
 		if status, payload := post(body); status != http.StatusBadRequest || !strings.Contains(payload, "batching is not supported") {
 			t.Fatalf("batch status = %d, body = %q", status, payload)

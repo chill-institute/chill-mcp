@@ -11,37 +11,31 @@ import (
 	"github.com/modelcontextprotocol/go-sdk/mcp"
 )
 
-// TVShowInput identifies a show.
 type TVShowInput struct {
 	IMDbID string `json:"imdb_id" jsonschema:"IMDb title id such as tt0944947"`
 }
 
-// TVShowSeasonInput identifies one season of a show.
 type TVShowSeasonInput struct {
 	IMDbID string `json:"imdb_id" jsonschema:"IMDb title id such as tt0944947"`
 	Season int    `json:"season" jsonschema:"Season number, 1-based"`
 }
 
-// TVShowEpisodeInput identifies one episode of a show.
 type TVShowEpisodeInput struct {
 	IMDbID  string `json:"imdb_id" jsonschema:"IMDb title id such as tt0944947"`
 	Season  int    `json:"season" jsonschema:"Season number, 1-based"`
 	Episode int    `json:"episode" jsonschema:"Episode number within the season, 1-based"`
 }
 
-// FolderInput identifies a put.io folder.
 type FolderInput struct {
 	ID int64 `json:"id" jsonschema:"put.io folder id; 0 is the account root"`
 }
 
-// UpdateUserSettingInput is one settings patch.
 type UpdateUserSettingInput struct {
 	Field  string `json:"field" jsonschema:"Setting to change; see list_user_setting_fields"`
 	Value  string `json:"value" jsonschema:"New value as text, for example true, yts, release-date-desc, 42, or null"`
 	DryRun bool   `json:"dry_run,omitempty" jsonschema:"Validate and return the patch without saving"`
 }
 
-// UserSettingField is one entry of list_user_setting_fields.
 type UserSettingField struct {
 	Field       string   `json:"field"`
 	Aliases     []string `json:"aliases"`
@@ -49,7 +43,6 @@ type UserSettingField struct {
 	Description string   `json:"description"`
 }
 
-// UserSettingFieldsResult lists patchable fields.
 type UserSettingFieldsResult struct {
 	Fields []UserSettingField `json:"fields"`
 }

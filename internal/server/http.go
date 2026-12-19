@@ -13,26 +13,19 @@ import (
 	"github.com/modelcontextprotocol/go-sdk/mcp"
 )
 
-// MCPPath is the Streamable HTTP endpoint: the site root.
 const MCPPath = "/"
 
-// LegacyMCPPath is the original endpoint, kept as an alias for clients that
-// were configured before the root became canonical.
 const LegacyMCPPath = "/mcp"
 
-// HealthPath reports process liveness without contacting Engine.
 const HealthPath = "/health"
 
-// MaxRequestBodyBytes bounds one MCP request body. Tool arguments are short
-// strings, so this leaves ample room while keeping each request small.
+// SAFETY: bounds each request body so one client cannot exhaust server memory.
 const MaxRequestBodyBytes = 64 << 10
 
 type bearerKey struct{}
 
-// ErrMissingBearer is returned by HTTPTokenSource when a request carried no token.
 var ErrMissingBearer = errors.New("auth_error: Authorization: Bearer <chill.institute token> header is required")
 
-// HTTPTokenSource reads the bearer stored by RequireBearer.
 func HTTPTokenSource(ctx context.Context, _ *mcp.CallToolRequest) (string, error) {
 	token, _ := ctx.Value(bearerKey{}).(string)
 	if token == "" {
@@ -41,9 +34,6 @@ func HTTPTokenSource(ctx context.Context, _ *mcp.CallToolRequest) (string, error
 	return token, nil
 }
 
-// RequireBearer rejects requests without a well-formed bearer token and
-// stores the token in the request context for HTTPTokenSource. Engine remains
-// the authority on whether the token is valid.
 func RequireBearer(next http.Handler) http.Handler {
 	return http.HandlerFunc(func(writer http.ResponseWriter, request *http.Request) {
 		token, ok := bearerFromHeader(request.Header.Get("Authorization"))
@@ -78,9 +68,7 @@ func bearerFromHeader(value string) (string, bool) {
 	return token, true
 }
 
-// rejectBatches answers JSON-RPC batch bodies with 400 before the SDK sees
-// them. The SDK still accepts batches from pre-2025-06-18 clients, and in
-// stateless mode each element would become its own concurrent Engine call.
+// SAFETY: refuses JSON-RPC batches so one request cannot fan out into concurrent Engine calls.
 func rejectBatches(next http.Handler) http.Handler {
 	return http.HandlerFunc(func(writer http.ResponseWriter, request *http.Request) {
 		body, err := io.ReadAll(http.MaxBytesReader(writer, request.Body, MaxRequestBodyBytes))
@@ -102,7 +90,6 @@ func rejectBatches(next http.Handler) http.Handler {
 	})
 }
 
-// Handler serves the stateless Streamable HTTP endpoint and the health route.
 func (server *Server) Handler() http.Handler {
 	streamable := mcp.NewStreamableHTTPHandler(func(*http.Request) *mcp.Server { return server.mcp }, &mcp.StreamableHTTPOptions{
 		Stateless:                    true,

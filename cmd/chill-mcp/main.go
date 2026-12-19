@@ -1,9 +1,3 @@
-// Command chill-mcp serves chill.institute tools over MCP.
-//
-//	chill-mcp stdio [--profile NAME] [--api-url URL]   local agent using the chilly profile
-//	chill-mcp http                                       hosted stateless Streamable HTTP
-//	chill-mcp health                                     probe a running http server
-//	chill-mcp version
 package main
 
 import (
@@ -50,7 +44,6 @@ func run(args []string, stdout io.Writer, stderr io.Writer) int {
 	ctx, stop := signal.NotifyContext(context.Background(), os.Interrupt, syscall.SIGTERM)
 	defer stop()
 	go func() {
-		// After the first signal starts a graceful stop, a second one must not be swallowed.
 		<-ctx.Done()
 		stop()
 	}()

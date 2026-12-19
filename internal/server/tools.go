@@ -17,23 +17,19 @@ func readOnly(title string) *mcp.ToolAnnotations {
 	return &mcp.ToolAnnotations{Title: title, ReadOnlyHint: true, IdempotentHint: true, DestructiveHint: &boolFalse, OpenWorldHint: &boolTrue}
 }
 
-// SearchReleasesInput is the search_releases argument set.
 type SearchReleasesInput struct {
 	Query     string `json:"query" jsonschema:"Search text, for example a title and year"`
 	IndexerID string `json:"indexer_id,omitempty" jsonschema:"Optional indexer id from the user's settings; omit to search every enabled indexer"`
 }
 
-// ListTVShowsInput is the list_tv_shows argument set.
 type ListTVShowsInput struct {
 	Source string `json:"source,omitempty" jsonschema:"Optional provider override: all-providers, netflix, hbo-max, apple-tv-plus, prime-video, disney-plus, hulu, paramount-plus, amc-plus, or peacock"`
 }
 
-// GetTransferInput is the get_transfer argument set.
 type GetTransferInput struct {
 	ID int64 `json:"id" jsonschema:"Transfer id returned by add_transfer"`
 }
 
-// AddTransferInput is the add_transfer argument set.
 type AddTransferInput struct {
 	URL         string `json:"url" jsonschema:"Magnet link or absolute http(s) URL of the release to download"`
 	MovieSource string `json:"movie_source,omitempty" jsonschema:"Optional movie catalog origin: imdb-moviemeter, imdb-top-250, yts, rotten-tomatoes, or trakt"`
@@ -41,10 +37,8 @@ type AddTransferInput struct {
 	DryRun      bool   `json:"dry_run,omitempty" jsonschema:"Validate and return the exact request without sending it to put.io"`
 }
 
-// EmptyInput is used by tools without arguments.
 type EmptyInput struct{}
 
-// DryRunResult is returned by add_transfer when dry_run is set.
 type DryRunResult struct {
 	DryRun    bool           `json:"dry_run"`
 	Procedure string         `json:"procedure"`
