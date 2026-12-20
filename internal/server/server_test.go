@@ -136,6 +136,8 @@ func TestToolsForwardValidatedRequests(t *testing.T) {
 		body      map[string]any
 	}{
 		{"search_releases", map[string]any{"query": " dune ", "indexer_id": "yts"}, "chill.v4.UserService/Search", map[string]any{"query": "dune", "indexer_id": "yts"}},
+		{"search_releases", map[string]any{"query": "dune", "wait": "all"}, "chill.v4.UserService/Search", map[string]any{"query": "dune", "wait": "SEARCH_WAIT_ALL"}},
+		{"search_releases", map[string]any{"query": "dune", "wait": "fastest"}, "chill.v4.UserService/Search", map[string]any{"query": "dune", "wait": "SEARCH_WAIT_FASTEST"}},
 		{"list_movies", map[string]any{}, "chill.v4.UserService/GetMovies", map[string]any{}},
 		{"list_tv_shows", map[string]any{"source": "hbo max"}, "chill.v4.UserService/GetTVShows", map[string]any{"source": "TV_SHOWS_SOURCE_HBO_MAX"}},
 		{"get_transfer", map[string]any{"id": 42}, "chill.v4.UserService/GetTransfer", map[string]any{"id": float64(42)}},
@@ -207,6 +209,7 @@ func TestToolErrorsStayInsideResults(t *testing.T) {
 	}{
 		{"search_releases", map[string]any{"query": "  "}, "missing_query"},
 		{"search_releases", map[string]any{"query": "x", "indexer_id": "../etc"}, "invalid_indexer_id"},
+		{"search_releases", map[string]any{"query": "x", "wait": "slow"}, "invalid_search_wait: search wait must be all or fastest"},
 		{"add_transfer", map[string]any{"url": "ftp://x/y"}, "invalid_url"},
 		{"add_transfer", map[string]any{"url": "magnet:?xt=a", "movie_source": "yts", "tv_source": "hulu"}, "ambiguous_transfer_source"},
 		{"get_transfer", map[string]any{"id": 0}, "invalid_transfer_id"},
@@ -224,6 +227,52 @@ func TestToolErrorsStayInsideResults(t *testing.T) {
 		if text == nil || !strings.Contains(text.Text, tc.want) {
 			t.Fatalf("%s: error content = %#v, want %q", tc.tool, result.Content[0], tc.want)
 		}
+	}
+}
+
+func TestSearchReleasesPartialCompletion(t *testing.T) {
+	t.Parallel()
+	engine := newFakeEngine(t)
+	engine.fail = func(procedure string) (int, string) {
+		if strings.HasSuffix(procedure, "Search") {
+			return 200, `{"query":"dune","results":[{"title":"Dune"}],"completion":"SEARCH_COMPLETION_PARTIAL"}`
+		}
+		return 0, ""
+	}
+	session := connectInMemory(t, newTestServer(t, engine, staticToken("tok")))
+
+	tools, err := session.ListTools(context.Background(), nil)
+	if err != nil {
+		t.Fatalf("ListTools() error = %v", err)
+	}
+	found := false
+	for _, tool := range tools.Tools {
+		if tool.Name != "search_releases" {
+			continue
+		}
+		found = true
+		if !strings.Contains(tool.Description, "SEARCH_COMPLETION_PARTIAL") {
+			t.Fatalf("description = %q, want partial completion documented", tool.Description)
+		}
+		schema, _ := json.Marshal(tool.InputSchema)
+		if !strings.Contains(string(schema), "SEARCH_COMPLETION_PARTIAL") {
+			t.Fatalf("input schema = %s, want partial completion documented", schema)
+		}
+	}
+	if !found {
+		t.Fatal("search_releases tool missing")
+	}
+
+	result, err := session.CallTool(context.Background(), &mcp.CallToolParams{Name: "search_releases", Arguments: map[string]any{"query": "dune", "wait": "fastest"}})
+	if err != nil || result.IsError {
+		t.Fatalf("CallTool() = %v, %v", result, err)
+	}
+	payload, _ := json.Marshal(result.StructuredContent)
+	if !strings.Contains(string(payload), `"completion":"SEARCH_COMPLETION_PARTIAL"`) {
+		t.Fatalf("structured content = %s", payload)
+	}
+	if call := engine.last(t); call.Body["wait"] != "SEARCH_WAIT_FASTEST" {
+		t.Fatalf("wait = %v, want SEARCH_WAIT_FASTEST", call.Body["wait"])
 	}
 }
 
