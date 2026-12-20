@@ -3,7 +3,7 @@ module github.com/chill-institute/chill-mcp
 go 1.27.4
 
 require (
-	github.com/chill-institute/chill-cli/v2 v2.8.4
+	github.com/chill-institute/chill-cli/v2 v2.8.5-0.20261220194855-ae4e60376a8f
 	github.com/modelcontextprotocol/go-sdk v1.9.1
 )
 
