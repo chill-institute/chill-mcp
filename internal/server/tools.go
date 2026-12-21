@@ -20,7 +20,7 @@ func readOnly(title string) *mcp.ToolAnnotations {
 type SearchReleasesInput struct {
 	Query     string `json:"query" jsonschema:"Search text, for example a title and year"`
 	IndexerID string `json:"indexer_id,omitempty" jsonschema:"Optional indexer id from the user's settings; omit to search every enabled indexer"`
-	Wait      string `json:"wait,omitempty" jsonschema:"Optional wait mode: all waits for every indexer; fastest returns partial results at quorum, marked by completion SEARCH_COMPLETION_PARTIAL"`
+	Wait      string `json:"wait,omitempty" jsonschema:"all (default) waits for every indexer; fastest may return early"`
 }
 
 type ListTVShowsInput struct {
@@ -49,7 +49,7 @@ type DryRunResult struct {
 func (server *Server) registerTools() {
 	mcp.AddTool(server.mcp, &mcp.Tool{
 		Name:        "search_releases",
-		Description: "Search release indexers with the user's saved filters. Returns release rows with size, seeders, and the URL to pass to add_transfer. wait=fastest may return partial results with completion=SEARCH_COMPLETION_PARTIAL; wait=all waits for every indexer.",
+		Description: "Search releases with saved filters. Returns size, seeders, and a URL for add_transfer. SEARCH_COMPLETION_PARTIAL means some indexers were still searching.",
 		Annotations: readOnly("Search releases"),
 	}, server.searchReleases)
 	mcp.AddTool(server.mcp, &mcp.Tool{

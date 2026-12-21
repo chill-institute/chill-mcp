@@ -255,8 +255,8 @@ func TestSearchReleasesPartialCompletion(t *testing.T) {
 			t.Fatalf("description = %q, want partial completion documented", tool.Description)
 		}
 		schema, _ := json.Marshal(tool.InputSchema)
-		if !strings.Contains(string(schema), "SEARCH_COMPLETION_PARTIAL") {
-			t.Fatalf("input schema = %s, want partial completion documented", schema)
+		if !strings.Contains(string(schema), "fastest") || !strings.Contains(string(schema), "all (default)") {
+			t.Fatalf("input schema = %s, want both wait modes and the default", schema)
 		}
 	}
 	if !found {
