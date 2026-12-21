@@ -20,6 +20,7 @@ func readOnly(title string) *mcp.ToolAnnotations {
 type SearchReleasesInput struct {
 	Query     string `json:"query" jsonschema:"Search text, for example a title and year"`
 	IndexerID string `json:"indexer_id,omitempty" jsonschema:"Optional indexer id from the user's settings; omit to search every enabled indexer"`
+	Wait      string `json:"wait,omitempty" jsonschema:"all (default) waits for every indexer; fastest may return early"`
 }
 
 type ListTVShowsInput struct {
@@ -48,7 +49,7 @@ type DryRunResult struct {
 func (server *Server) registerTools() {
 	mcp.AddTool(server.mcp, &mcp.Tool{
 		Name:        "search_releases",
-		Description: "Search release indexers with the user's saved filters. Returns release rows with size, seeders, and the URL to pass to add_transfer.",
+		Description: "Search releases with saved filters. Returns size, seeders, and a URL for add_transfer. SEARCH_COMPLETION_PARTIAL means some indexers were still searching.",
 		Annotations: readOnly("Search releases"),
 	}, server.searchReleases)
 	mcp.AddTool(server.mcp, &mcp.Tool{
@@ -90,6 +91,13 @@ func (server *Server) searchReleases(ctx context.Context, req *mcp.CallToolReque
 			return nil, nil, toolError(err)
 		}
 		body["indexer_id"] = indexerID
+	}
+	wait, err := chill.ParseSearchWait(input.Wait)
+	if err != nil {
+		return nil, nil, toolError(err)
+	}
+	if strings.TrimSpace(input.Wait) != "" {
+		body["wait"] = wait
 	}
 	result, err := server.call(ctx, req, chill.ProcedureUserSearch, body)
 	return nil, result, err
